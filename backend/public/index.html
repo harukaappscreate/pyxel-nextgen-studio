@@ -96,10 +96,9 @@
         document.head.appendChild(script);
 
         script.onload = () => {
-          // 4. Data URIに変換してPyxelを実行
-          const dataUri = `data:text/plain;charset=utf-8,${encodeURIComponent(code)}`;
+          // 4. Pythonコードを直接 script 属性に設定して実行
           const pyxelRun = document.createElement("pyxel-run");
-          pyxelRun.setAttribute("script", dataUri);
+          pyxelRun.setAttribute("script", code);
 
           // DOMをクリアして描画タグを追加
           pyxelContainer.innerHTML = '';
