@@ -1,0 +1,19 @@
+# Environments
+.env
+
+# Python caching & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+.env
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+# Node.js backend dependencies
+node_modules/
+package-lock.json
+npm-debug.log*

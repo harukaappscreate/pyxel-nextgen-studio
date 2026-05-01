@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pyxel Discord Activity Player</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #2b2d31; /* Discordダークモード背景 */
+      color: #f2f3f5;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    #container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+    }
+    .spinner {
+      border: 4px solid rgba(255, 255, 255, 0.1);
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border-left-color: #5865f2;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .error-msg {
+      color: #fa777c;
+      font-weight: bold;
+      max-width: 400px;
+      line-height: 1.5;
+    }
+    h2 {
+      font-weight: 500;
+      font-size: 1.2rem;
+      margin: 0 0 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <div id="loading-spinner" class="spinner"></div>
+    <h2 id="status">ゲームデータを読み込み中...</h2>
+    <div id="pyxel-container"></div>
+  </div>
+
+  <script>
+    async function loadGame() {
+      const statusEl = document.getElementById('status');
+      const spinnerEl = document.getElementById('loading-spinner');
+      const pyxelContainer = document.getElementById('pyxel-container');
+
+      try {
+        // 1. URLからchannel_idパラメータを取得
+        const params = new URLSearchParams(window.location.search);
+        let channelId = params.get('channel_id');
+
+        if (!channelId) {
+          statusEl.innerHTML = '<span class="error-msg">チャンネルIDがURLパラメータに含まれていません。<br>例: ?channel_id=123456</span>';
+          spinnerEl.style.display = 'none';
+          return;
+        }
+
+        // 2. サーバーから最新のPyxelコードを取得 (同一オリジンの相対パス)
+        const res = await fetch(`/api/sessions/${channelId}`);
+        if (res.status === 404) {
+          throw new Error("このチャンネルにはまだゲームがありません。<br>Discordで <code>/generate</code> を使って作成してください。");
+        }
+        if (!res.ok) {
+          throw new Error("サーバーからコードの取得に失敗しました。");
+        }
+
+        const data = await res.json();
+        const code = data.code;
+
+        statusEl.innerText = "Pyxelゲームを起動中...";
+
+        // 3. Pyxel WASM CDNの読み込み
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/gh/kitao/pyxel/wasm/pyxel.js";
+        document.head.appendChild(script);
+
+        script.onload = () => {
+          // 4. Data URIに変換してPyxelを実行
+          const dataUri = `data:text/plain;charset=utf-8,${encodeURIComponent(code)}`;
+          const pyxelRun = document.createElement("pyxel-run");
+          pyxelRun.setAttribute("script", dataUri);
+
+          // DOMをクリアして描画タグを追加
+          pyxelContainer.innerHTML = '';
+          pyxelContainer.appendChild(pyxelRun);
+
+          // ロード完了
+          spinnerEl.style.display = 'none';
+          statusEl.style.display = 'none';
+        };
+
+      } catch (err) {
+        statusEl.innerHTML = `<span class="error-msg">${err.message}</span>`;
+        spinnerEl.style.display = 'none';
+      }
+    }
+
+    window.onload = loadGame;
+  </script>
+</body>
+</html>
